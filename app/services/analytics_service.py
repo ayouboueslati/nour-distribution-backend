@@ -374,14 +374,17 @@ class AnalyticsService:
                      "risk": "High" if days_left < 7 else "Medium"
                  })
         
+        total_stock = stock_overview.total_stock or 0
+        total_reserved = stock_overview.total_reserved or 0
+
         return {
             "stock_overview": {
-                "total_products": stock_overview.total_products,
-                "total_stock": stock_overview.total_stock,
-                "total_reserved": stock_overview.total_reserved,
-                "available_stock": stock_overview.total_stock - stock_overview.total_reserved,
-                "out_of_stock_count": stock_overview.out_of_stock,
-                "low_stock_count": stock_overview.low_stock,
+                "total_products": stock_overview.total_products or 0,
+                "total_stock": total_stock,
+                "total_reserved": total_reserved,
+                "available_stock": total_stock - total_reserved,
+                "out_of_stock_count": stock_overview.out_of_stock or 0,
+                "low_stock_count": stock_overview.low_stock or 0,
                 "avg_stock_level": float(stock_overview.avg_stock_level or 0)
             },
             "stock_value_by_category": [
