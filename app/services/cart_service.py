@@ -142,7 +142,7 @@ class CartService(BaseService[Cart]):
     def get_cart_with_details(self, guest_session_id: UUID) -> Optional[Cart]:
         """Get cart with all items and product details"""
         cart = self.db.query(Cart).options(
-            joinedload(Cart.items).joinedload(CartItem.product)
+            joinedload(Cart.items).joinedload(CartItem.product).joinedload(Product.category)
         ).filter(
             and_(
                 Cart.guest_session_id == str(guest_session_id),
@@ -163,7 +163,7 @@ class CartService(BaseService[Cart]):
     def reserve_cart_stock(self, cart_id: UUID) -> bool:
         """Reserve stock for cart items (temporary, 30 days)"""
         cart = self.db.query(Cart).options(
-            joinedload(Cart.items).joinedload(CartItem.product)
+            joinedload(Cart.items).joinedload(CartItem.product).joinedload(Product.category)
         ).filter(Cart.id == cart_id).first()
         
         if not cart:
@@ -207,7 +207,7 @@ class CartService(BaseService[Cart]):
     def release_cart_stock(self, cart_id: UUID) -> bool:
         """Release reserved stock from cart"""
         cart = self.db.query(Cart).options(
-            joinedload(Cart.items).joinedload(CartItem.product)
+            joinedload(Cart.items).joinedload(CartItem.product).joinedload(Product.category)
         ).filter(Cart.id == cart_id).first()
         
         if not cart:

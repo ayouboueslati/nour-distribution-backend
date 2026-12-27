@@ -58,6 +58,10 @@ async def get_guest_cart(
                         "id": str(item.product.id),
                         "name": item.product.name,
                         "sku": item.product.sku,
+                        "category": {
+                            "id": str(item.product.category.id),
+                            "name": item.product.category.name,
+                        } if item.product.category else None,
                         "in_stock": item.product.in_stock,
                         "main_image": item.product.main_image,
                         "is_active": item.product.is_active
