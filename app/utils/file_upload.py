@@ -1,94 +1,121 @@
-import os
+import io
+import logging
 import uuid
-from typing import Optional
-from fastapi import UploadFile, HTTPException, status
 from pathlib import Path
+from typing import Tuple
 
-# Define upload directory
+import cloudinary
+import cloudinary.uploader
+from fastapi import HTTPException, UploadFile, status
+
+from app.core.config import settings
+
+logger = logging.getLogger("nour_distribution")
+
+# Define upload directory (legacy local fallback / migration source)
 UPLOAD_DIR = Path("static/products")
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5MB
 
-def ensure_upload_directory():
-    """Ensure the upload directory exists"""
-    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+def is_cloudinary_configured() -> bool:
+    return bool(
+        settings.CLOUDINARY_CLOUD_NAME
+        and settings.CLOUDINARY_API_KEY
+        and settings.CLOUDINARY_API_SECRET
+    )
+
+
+def configure_cloudinary() -> None:
+    if not is_cloudinary_configured():
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Le stockage d'images Cloudinary n'est pas configuré.",
+        )
+    cloudinary.config(
+        cloud_name=settings.CLOUDINARY_CLOUD_NAME,
+        api_key=settings.CLOUDINARY_API_KEY,
+        api_secret=settings.CLOUDINARY_API_SECRET,
+        secure=True,
+    )
+
 
 def validate_image_file(file: UploadFile) -> None:
     """Validate uploaded image file"""
-    # Check file extension
-    file_ext = Path(file.filename).suffix.lower()
+    filename = file.filename or ""
+    file_ext = Path(filename).suffix.lower()
     if file_ext not in ALLOWED_EXTENSIONS:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid file type. Allowed types: {', '.join(ALLOWED_EXTENSIONS)}"
+            detail=f"Type de fichier invalide. Types autorisés : {', '.join(ALLOWED_EXTENSIONS)}",
         )
 
-async def save_upload_file(file: UploadFile, subfolder: str = "") -> str:
+
+def upload_bytes_to_cloudinary(
+    contents: bytes,
+    subfolder: str = "",
+    public_id: str | None = None,
+) -> Tuple[str, str]:
+    """Upload raw image bytes to Cloudinary and return (secure_url, public_id)."""
+    configure_cloudinary()
+    folder = f"nour-distribution/products/{subfolder}".strip("/") if subfolder else "nour-distribution/products"
+    generated_id = public_id or str(uuid.uuid4())
+    result = cloudinary.uploader.upload(
+        io.BytesIO(contents),
+        folder=folder,
+        public_id=generated_id,
+        resource_type="image",
+        overwrite=True,
+    )
+    return result["secure_url"], result["public_id"]
+
+
+async def save_upload_file(file: UploadFile, subfolder: str = "") -> Tuple[str, str]:
     """
-    Save an uploaded file and return its path
-    
-    Args:
-        file: The uploaded file
-        subfolder: Optional subfolder within the upload directory
-        
+    Validate and upload an image file to Cloudinary.
+
     Returns:
-        The relative path to the saved file (e.g., "products/abc-123.jpg")
+        (secure_url, public_id)
     """
-    # Validate file
     validate_image_file(file)
-    
-    # Ensure directory exists
-    ensure_upload_directory()
-    
-    # Generate unique filename
-    file_ext = Path(file.filename).suffix.lower()
-    unique_filename = f"{uuid.uuid4()}{file_ext}"
-    
-    # Create full path
-    if subfolder:
-        save_dir = UPLOAD_DIR / subfolder
-        save_dir.mkdir(parents=True, exist_ok=True)
-        file_path = save_dir / unique_filename
-    else:
-        file_path = UPLOAD_DIR / unique_filename
-    
-    # Read and save file
+
     try:
         contents = await file.read()
-        
-        # Check file size
+
         if len(contents) > MAX_FILE_SIZE:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"File too large. Maximum size: {MAX_FILE_SIZE / 1024 / 1024}MB"
+                detail=f"Fichier trop volumineux. Taille maximale : {MAX_FILE_SIZE // (1024 * 1024)} Mo",
             )
-        
-        with open(file_path, "wb") as f:
-            f.write(contents)
-            
+
+        return upload_bytes_to_cloudinary(contents, subfolder=subfolder)
+    except HTTPException:
+        raise
     except Exception as e:
+        logger.exception("Erreur lors de l'envoi de l'image vers Cloudinary: %s", e)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error saving file: {str(e)}"
+            detail="Erreur lors de l'enregistrement de l'image.",
         )
     finally:
-        await file.seek(0)  # Reset file pointer
-    
-    # Return relative path for database storage
-    if subfolder:
-        return f"products/{subfolder}/{unique_filename}"
-    return f"products/{unique_filename}"
+        await file.seek(0)
+
+
+def delete_cloudinary_image(public_id: str) -> bool:
+    """Delete an image from Cloudinary by its public_id."""
+    if not public_id or not is_cloudinary_configured():
+        return False
+    try:
+        configure_cloudinary()
+        res = cloudinary.uploader.destroy(public_id, resource_type="image")
+        return res.get("result") in ("ok", "not found")
+    except Exception as e:
+        logger.warning("Failed to delete Cloudinary image %s: %s", public_id, e)
+        return False
+
 
 def delete_file(file_path: str) -> bool:
-    """
-    Delete a file from the static directory
-    
-    Args:
-        file_path: Relative path to the file (e.g., "products/abc-123.jpg")
-        
-    Returns:
-        True if deleted successfully, False otherwise
-    """
+    """Delete a legacy file from the static directory."""
     try:
         full_path = Path("static") / file_path
         if full_path.exists():

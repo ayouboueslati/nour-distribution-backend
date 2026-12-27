@@ -24,6 +24,11 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str = ""
     FROM_EMAIL: str = "noreply@nour-distribution.com"
     EMAIL_ENABLED: bool = True
+
+    # Cloudinary
+    CLOUDINARY_CLOUD_NAME: str = ""
+    CLOUDINARY_API_KEY: str = ""
+    CLOUDINARY_API_SECRET: str = ""
     
     # CORS
     CORS_ORIGINS: List[str] = [

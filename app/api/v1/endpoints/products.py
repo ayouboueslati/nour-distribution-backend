@@ -14,7 +14,7 @@ from app.schemas.product import (
     StockUpdate
 )
 from app.schemas.product_image import ProductImageCreate, ProductImageResponse
-from app.utils.file_upload import save_upload_file, delete_file
+from app.utils.file_upload import save_upload_file, delete_file, delete_cloudinary_image
 from app.services.product_service import ProductService
 from app.services.category_service import CategoryService
 from app.services.supplier_service import SupplierService
@@ -262,19 +262,19 @@ async def upload_main_image(
             detail="Product not found"
         )
     
-    # Save file
+    # Save file to Cloudinary
     try:
-        file_path = await save_upload_file(file, subfolder=str(product_id))
+        image_url, public_id = await save_upload_file(file, subfolder=str(product_id))
         
         # Delete old image if exists
-        if product.main_image:
-            old_image_path = product.main_image
-            # Only delete if it's a local file (in static/products)
-            if "products/" in old_image_path:
-                 delete_file(old_image_path)
+        if product.main_image_public_id:
+            delete_cloudinary_image(product.main_image_public_id)
+        elif product.main_image and "products/" in product.main_image and not product.main_image.startswith("http"):
+            delete_file(product.main_image)
         
         # Update product directly to ensure DB save
-        product.main_image = file_path
+        product.main_image = image_url
+        product.main_image_public_id = public_id
         db.commit()
         db.refresh(product)
         
@@ -303,24 +303,29 @@ async def upload_additional_images(
         )
         
     try:
-        new_image_paths = []
+        new_image_urls = []
+        new_public_ids = {}
         for file in files:
-            file_path = await save_upload_file(file, subfolder=str(product_id))
-            new_image_paths.append(file_path)
+            image_url, public_id = await save_upload_file(file, subfolder=str(product_id))
+            new_image_urls.append(image_url)
+            new_public_ids[image_url] = public_id
             
         # Get existing images
         existing_images = product.additional_images or []
-        # Ensure it's a list (it might be None or empty)
         if not isinstance(existing_images, list):
             existing_images = []
+
+        existing_public_ids = product.additional_images_public_ids or {}
+        if not isinstance(existing_public_ids, dict):
+            existing_public_ids = {}
             
-        # Append new images
-        # Append new images
-        # IMPORTANT: Create a NEW list to ensure SQLAlchemy detects the change in JSON field
-        updated_images = list(existing_images) + new_image_paths
+        # IMPORTANT: Create NEW list/dict to ensure SQLAlchemy detects JSON field changes
+        updated_images = list(existing_images) + new_image_urls
+        updated_public_ids = {**existing_public_ids, **new_public_ids}
         
         # Update product directly
         product.additional_images = updated_images
+        product.additional_images_public_ids = updated_public_ids
         db.commit()
         db.refresh(product)
         
@@ -349,30 +354,40 @@ async def delete_product_image(
         )
         
     try:
-        updated = False
-        update_data = ProductUpdate()
+        found = False
         
         # Check if it's the main image
         if product.main_image == image_path:
-            update_data.main_image = None
-            if delete_file(image_path):
-                updated = True
+            found = True
+            if product.main_image_public_id:
+                delete_cloudinary_image(product.main_image_public_id)
+            elif not image_path.startswith("http"):
+                delete_file(image_path)
+            product.main_image = None
+            product.main_image_public_id = None
         
         # Check additional images
-        existing_images = product.additional_images or []
+        existing_images = list(product.additional_images or [])
         if image_path in existing_images:
+            found = True
             existing_images.remove(image_path)
-            update_data.additional_images = existing_images
-            if delete_file(image_path):
-                updated = True
+            existing_public_ids = dict(product.additional_images_public_ids or {})
+            public_id = existing_public_ids.pop(image_path, None)
+            if public_id:
+                delete_cloudinary_image(public_id)
+            elif not image_path.startswith("http"):
+                delete_file(image_path)
+            product.additional_images = existing_images
+            product.additional_images_public_ids = existing_public_ids
         
-        if updated or (image_path in (product.additional_images or []) or image_path == product.main_image):
-             # Even if file delete failed (maybe missing), update DB
-             return product_service.update_product(product_id, update_data)
+        if found:
+            db.commit()
+            db.refresh(product)
+            return product
         
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Image not associated with this product"
+            detail="Image non associée à ce produit"
         )
             
     except HTTPException:

@@ -37,6 +37,7 @@ pillow==12.0.0
 # Utilities
 anyio==4.11.0
 click==8.3.0
+cloudinary==1.44.0
 pandas==2.3.3
 plotly==6.5.0
 openpyxl==3.1.5  # Pinning to recent stable version as it was missing from freeze

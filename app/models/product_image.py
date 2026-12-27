@@ -8,6 +8,7 @@ class ProductImage(BaseModel):
     
     product_id = Column(UUID(as_uuid=True), ForeignKey("products.id"), nullable=False)
     image_url = Column(String(500), nullable=False)
+    public_id = Column(String(255))
     alt_text = Column(String(255))
     sort_order = Column(Integer, default=0)
     is_primary = Column(Boolean, default=False)

@@ -55,7 +55,9 @@ class Product(BaseModel):
     
     # Media
     main_image = Column(String(500))  # Primary product image
+    main_image_public_id = Column(String(255))  # Cloudinary public_id for main image
     additional_images = Column(JSON)  # List of additional image URLs
+    additional_images_public_ids = Column(JSON)  # Mapping {image_url: public_id}
     
     # SEO & Marketing
     meta_title = Column(String(255))
