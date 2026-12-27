@@ -17,6 +17,7 @@ from app.schemas.document import (
     DocumentCreate, DocumentUpdate, DevisFromOrder,
     DocumentItemCreate, PaymentCreate, AvoirFromFacture
 )
+from app.core.config import settings
 from app.services.base import BaseService
 
 class DocumentService(BaseService[Document]):
@@ -488,6 +489,93 @@ class DocumentService(BaseService[Document]):
         self.db.refresh(devis)
         return devis
 
+    def create_standalone_devis(
+        self,
+        devis_data: DocumentCreate,
+        user_id: Optional[UUID] = None
+    ) -> Document:
+        """Create a standalone devis (without an order) with server-computed totals & taxes."""
+        if not devis_data.items:
+            raise ValueError("Le devis doit contenir au moins un article.")
+
+        client = self.db.query(Client).filter(Client.id == devis_data.client_id).first()
+        if not client:
+            raise ValueError("Client introuvable.")
+
+        # Validate products and compute line subtotals
+        resolved_items = []
+        subtotal = 0.0
+        for item_data in devis_data.items:
+            product = self.db.query(Product).filter(Product.id == item_data.product_id).first()
+            if not product:
+                raise ValueError(f"Produit introuvable ({item_data.product_id}).")
+            line_subtotal = round(
+                item_data.quantity * item_data.unit_price * (1 - (item_data.discount_percent or 0.0) / 100.0),
+                3,
+            )
+            subtotal += line_subtotal
+            resolved_items.append((product, item_data, line_subtotal))
+
+        subtotal = round(subtotal, 3)
+        discount = round(devis_data.discount or 0.0, 3)
+        shipping_fee = round(devis_data.shipping_fee or 0.0, 3)
+        net_ht = max(0.0, round(subtotal - discount, 3))
+        tax_amount = round(net_ht * settings.TVA_RATE, 3)
+        total_amount = round(net_ht + tax_amount + shipping_fee, 3)
+
+        devis = Document(
+            type=DocumentType.DEVIS,
+            document_number=self.generate_document_number(DocumentType.DEVIS),
+            status=DocumentStatus.EN_ATTENTE,
+            client_id=client.id,
+            order_id=None,
+            issue_date=devis_data.issue_date,
+            due_date=devis_data.due_date,
+            valid_until=devis_data.due_date,
+            subtotal=subtotal,
+            tax_amount=tax_amount,
+            discount=discount,
+            shipping_fee=shipping_fee,
+            total_amount=total_amount,
+            payment_status=PaymentStatus.NON_PAYE,
+            paid_amount=0.0,
+            remaining_amount=total_amount,
+            notes=devis_data.notes,
+            terms=devis_data.terms,
+            version=1,
+            is_latest_version=True,
+        )
+        self.db.add(devis)
+        self.db.flush()
+
+        for product, item_data, line_subtotal in resolved_items:
+            doc_item = DocumentItem(
+                document_id=devis.id,
+                product_id=product.id,
+                product_name=product.name,
+                product_sku=product.sku or "",
+                description=product.description,
+                quantity=item_data.quantity,
+                unit_price=item_data.unit_price,
+                discount_percent=item_data.discount_percent or 0.0,
+                tax_percent=item_data.tax_percent if item_data.tax_percent else settings.TVA_RATE * 100,
+                subtotal=line_subtotal,
+            )
+            self.db.add(doc_item)
+
+        history = DocumentHistory(
+            document_id=devis.id,
+            changed_by=user_id,
+            action="created",
+            description="Devis créé sans commande",
+            new_value=json.dumps({"status": DocumentStatus.EN_ATTENTE.value}),
+        )
+        self.db.add(history)
+
+        self.db.commit()
+        self.db.refresh(devis)
+        return devis
+
     def reject_devis(self, devis_id: UUID, reason: str, user_id: Optional[UUID] = None) -> Document:
         """Reject a devis and release associated order stock"""
         devis = self.db.query(Document).filter(
@@ -528,6 +616,93 @@ class DocumentService(BaseService[Document]):
         )
         self.db.add(history)
         
+        self.db.commit()
+        self.db.refresh(devis)
+        return devis
+
+    def create_standalone_devis(
+        self,
+        devis_data: DocumentCreate,
+        user_id: Optional[UUID] = None
+    ) -> Document:
+        """Create a standalone devis (without an order) with server-computed totals & taxes."""
+        if not devis_data.items:
+            raise ValueError("Le devis doit contenir au moins un article.")
+
+        client = self.db.query(Client).filter(Client.id == devis_data.client_id).first()
+        if not client:
+            raise ValueError("Client introuvable.")
+
+        # Validate products and compute line subtotals
+        resolved_items = []
+        subtotal = 0.0
+        for item_data in devis_data.items:
+            product = self.db.query(Product).filter(Product.id == item_data.product_id).first()
+            if not product:
+                raise ValueError(f"Produit introuvable ({item_data.product_id}).")
+            line_subtotal = round(
+                item_data.quantity * item_data.unit_price * (1 - (item_data.discount_percent or 0.0) / 100.0),
+                3,
+            )
+            subtotal += line_subtotal
+            resolved_items.append((product, item_data, line_subtotal))
+
+        subtotal = round(subtotal, 3)
+        discount = round(devis_data.discount or 0.0, 3)
+        shipping_fee = round(devis_data.shipping_fee or 0.0, 3)
+        net_ht = max(0.0, round(subtotal - discount, 3))
+        tax_amount = round(net_ht * settings.TVA_RATE, 3)
+        total_amount = round(net_ht + tax_amount + shipping_fee, 3)
+
+        devis = Document(
+            type=DocumentType.DEVIS,
+            document_number=self.generate_document_number(DocumentType.DEVIS),
+            status=DocumentStatus.EN_ATTENTE,
+            client_id=client.id,
+            order_id=None,
+            issue_date=devis_data.issue_date,
+            due_date=devis_data.due_date,
+            valid_until=devis_data.due_date,
+            subtotal=subtotal,
+            tax_amount=tax_amount,
+            discount=discount,
+            shipping_fee=shipping_fee,
+            total_amount=total_amount,
+            payment_status=PaymentStatus.NON_PAYE,
+            paid_amount=0.0,
+            remaining_amount=total_amount,
+            notes=devis_data.notes,
+            terms=devis_data.terms,
+            version=1,
+            is_latest_version=True,
+        )
+        self.db.add(devis)
+        self.db.flush()
+
+        for product, item_data, line_subtotal in resolved_items:
+            doc_item = DocumentItem(
+                document_id=devis.id,
+                product_id=product.id,
+                product_name=product.name,
+                product_sku=product.sku or "",
+                description=product.description,
+                quantity=item_data.quantity,
+                unit_price=item_data.unit_price,
+                discount_percent=item_data.discount_percent or 0.0,
+                tax_percent=item_data.tax_percent if item_data.tax_percent else settings.TVA_RATE * 100,
+                subtotal=line_subtotal,
+            )
+            self.db.add(doc_item)
+
+        history = DocumentHistory(
+            document_id=devis.id,
+            changed_by=user_id,
+            action="created",
+            description="Devis créé sans commande",
+            new_value=json.dumps({"status": DocumentStatus.EN_ATTENTE.value}),
+        )
+        self.db.add(history)
+
         self.db.commit()
         self.db.refresh(devis)
         return devis

@@ -26,6 +26,38 @@ router = APIRouter()
 
 # ==================== DEVIS ENDPOINTS ====================
 
+@router.post("/devis", response_model=DocumentResponse)
+async def create_standalone_devis(
+    devis_data: DocumentCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_manager)
+):
+    """
+    Create a standalone devis without an order - Manager+ only
+    """
+    if devis_data.type.value != DocumentType.DEVIS.value:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Le type du document doit être 'devis'."
+        )
+
+    document_service = DocumentService(db)
+    try:
+        return document_service.create_standalone_devis(
+            devis_data,
+            user_id=current_user.id
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e)
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise server_error(e, "Error creating standalone devis")
+
+
 @router.post("/devis/from-order", response_model=DocumentResponse)
 async def create_devis_from_order(
     devis_data: DevisFromOrder,
