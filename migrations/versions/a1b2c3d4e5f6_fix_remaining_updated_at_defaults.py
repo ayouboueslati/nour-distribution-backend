@@ -52,3 +52,4 @@ def downgrade() -> None:
             server_default=None,
             existing_nullable=False,
         )
+

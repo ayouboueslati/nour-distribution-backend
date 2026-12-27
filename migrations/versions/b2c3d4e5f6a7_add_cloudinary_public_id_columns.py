@@ -28,3 +28,4 @@ def downgrade() -> None:
     op.drop_column('product_images', 'public_id')
     op.drop_column('products', 'additional_images_public_ids')
     op.drop_column('products', 'main_image_public_id')
+

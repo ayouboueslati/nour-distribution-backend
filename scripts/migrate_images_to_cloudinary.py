@@ -156,3 +156,4 @@ if __name__ == "__main__":
     parser.add_argument("--dry-run", action="store_true", help="Preview migration without uploading or modifying DB.")
     args = parser.parse_args()
     raise SystemExit(migrate_images(dry_run=args.dry_run))
+
