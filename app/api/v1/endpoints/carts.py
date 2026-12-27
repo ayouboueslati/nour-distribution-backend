@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query, Body
+from app.core.errors import server_error
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from uuid import UUID
@@ -65,11 +66,10 @@ async def get_guest_cart(
                 response_data["items"].append(item_dict)
         
         return response_data
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving cart: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving cart")
 
 
 # app/api/v1/endpoints/carts.py - Update all endpoints
@@ -104,11 +104,10 @@ async def add_item_to_guest_cart(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error adding item to cart: {str(e)}"
-        )
+        raise server_error(e, "Error adding item to cart")
 
 @router.put("/guest/{guest_session_id}/items/{item_id}")
 async def update_guest_cart_item(
@@ -140,11 +139,10 @@ async def update_guest_cart_item(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error updating cart item: {str(e)}"
-        )
+        raise server_error(e, "Error updating cart item")
 
 
 @router.delete("/guest/{guest_session_id}/items/{item_id}")
@@ -227,11 +225,10 @@ async def get_guest_cart_summary(
             "has_out_of_stock": len(out_of_stock_items) > 0,
             "out_of_stock_items": out_of_stock_items
         }
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error getting cart summary: {str(e)}"
-        )
+        raise server_error(e, "Error getting cart summary")
 
 
 from app.schemas.client import GuestCheckoutRequest
@@ -373,9 +370,8 @@ async def guest_checkout(
                 }
             }
         }
+    except HTTPException:
+        raise
     except Exception as e:
         db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error creating order: {str(e)}"
-        )
+        raise server_error(e, "Error creating order")

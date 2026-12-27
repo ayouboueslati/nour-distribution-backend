@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query, UploadFile, File
+from app.core.errors import server_error
 from sqlalchemy.orm import Session
 from typing import List, Optional, Dict, Any
 from uuid import UUID
@@ -57,11 +58,10 @@ async def get_products(
             page=skip // limit + 1,
             page_size=limit
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving products: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving products")
 
 @router.get("/admin", response_model=ProductAdminListResponse)
 async def get_products_admin(
@@ -97,11 +97,10 @@ async def get_products_admin(
             page=skip // limit + 1,
             page_size=limit
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving products: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving products")
 
 @router.get("/{product_id}", response_model=ProductPublicResponse)
 async def get_product(
@@ -161,11 +160,10 @@ async def create_product(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error creating product: {str(e)}"
-        )
+        raise server_error(e, "Error creating product")
 
 @router.put("/{product_id}", response_model=ProductAdminResponse)
 async def update_product(
@@ -192,11 +190,10 @@ async def update_product(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error updating product: {str(e)}"
-        )
+        raise server_error(e, "Error updating product")
 
 @router.delete("/{product_id}")
 async def delete_product(
@@ -242,11 +239,10 @@ async def update_product_stock(
                 detail="Product not found"
             )
         return product
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error updating stock: {str(e)}"
-        )
+        raise server_error(e, "Error updating stock")
 
 @router.post("/{product_id}/upload-main-image", response_model=ProductAdminResponse)
 async def upload_main_image(
@@ -283,11 +279,10 @@ async def upload_main_image(
         db.refresh(product)
         
         return product
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error uploading image: {str(e)}"
-        )
+        raise server_error(e, "Error uploading image")
 
 @router.post("/{product_id}/upload-additional-images", response_model=ProductAdminResponse)
 async def upload_additional_images(
@@ -330,11 +325,10 @@ async def upload_additional_images(
         db.refresh(product)
         
         return product
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error uploading images: {str(e)}"
-        )
+        raise server_error(e, "Error uploading images")
 
 @router.delete("/{product_id}/images", response_model=ProductAdminResponse)
 async def delete_product_image(
@@ -381,11 +375,10 @@ async def delete_product_image(
             detail="Image not associated with this product"
         )
             
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error deleting image: {str(e)}"
-        )
+        raise server_error(e, "Error deleting image")
 
 @router.get("/{product_id}/low-stock")
 async def check_low_stock(
@@ -430,11 +423,10 @@ async def get_low_stock_alerts(
             "low_stock_products": low_stock_products,
             "total": len(low_stock_products)
         }
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving low stock alerts: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving low stock alerts")
 
 @router.get("/analytics/featured")
 async def get_featured_products(
@@ -452,11 +444,10 @@ async def get_featured_products(
             "featured_products": featured_products,
             "total": len(featured_products)
         }
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving featured products: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving featured products")
 
 @router.get("/analytics/best-sellers")
 async def get_best_sellers(
@@ -474,11 +465,10 @@ async def get_best_sellers(
             "best_sellers": best_sellers,
             "total": len(best_sellers)
         }
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving best sellers: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving best sellers")
 
 @router.get("/supplier/{supplier_id}")
 async def get_products_by_supplier(
@@ -505,8 +495,7 @@ async def get_products_by_supplier(
             "page": skip // limit + 1,
             "page_size": limit
         }
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving supplier products: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving supplier products")

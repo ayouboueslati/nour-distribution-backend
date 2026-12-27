@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
+from app.core.errors import server_error
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from uuid import UUID
@@ -58,11 +59,10 @@ async def get_clients(
             page=skip // limit + 1,
             page_size=limit
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving clients: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving clients")
 
 @router.get("/{client_id}", response_model=ClientResponse)
 async def get_client(
@@ -103,11 +103,10 @@ async def create_client(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error creating client: {str(e)}"
-        )
+        raise server_error(e, "Error creating client")
 
 @router.put("/{client_id}", response_model=ClientResponse)
 async def update_client(
@@ -134,11 +133,10 @@ async def update_client(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error updating client: {str(e)}"
-        )
+        raise server_error(e, "Error updating client")
 
 @router.delete("/{client_id}")
 async def delete_client(
@@ -193,11 +191,10 @@ async def get_client_stats(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving client stats: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving client stats")
 
 @router.patch("/{client_id}/deactivate")
 async def deactivate_client(

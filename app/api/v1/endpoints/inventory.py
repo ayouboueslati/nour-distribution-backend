@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
+from app.core.errors import server_error
 from sqlalchemy.orm import Session
 from typing import List, Optional, Dict, Any
 from uuid import UUID
@@ -65,11 +66,10 @@ async def get_inventory_movements(
             "page": skip // limit + 1,
             "page_size": limit
         }
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving inventory movements: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving inventory movements")
 
 @router.get("/movements/{movement_id}")
 async def get_inventory_movement(
@@ -113,11 +113,10 @@ async def create_inventory_movement(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error creating inventory movement: {str(e)}"
-        )
+        raise server_error(e, "Error creating inventory movement")
 
 @router.get("/stock-level-report")
 async def get_stock_level_report(
@@ -132,11 +131,10 @@ async def get_stock_level_report(
     try:
         stock_report = inventory_service.get_stock_level_report()
         return {"stock_report": stock_report}
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error generating stock level report: {str(e)}"
-        )
+        raise server_error(e, "Error generating stock level report")
 
 @router.get("/low-stock-alerts")
 async def get_low_stock_alerts(
@@ -165,11 +163,10 @@ async def get_low_stock_alerts(
                 "medium": len(medium_alerts)
             }
         }
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving low stock alerts: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving low stock alerts")
 
 @router.get("/turnover-analysis")
 async def get_inventory_turnover(
@@ -200,11 +197,10 @@ async def get_inventory_turnover(
                 "average_turnover_rate": sum(item['turnover_rate'] for item in turnover_data) / total_products if total_products > 0 else 0
             }
         }
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error generating turnover analysis: {str(e)}"
-        )
+        raise server_error(e, "Error generating turnover analysis")
 
 @router.get("/products/{product_id}/movements")
 async def get_product_inventory_history(
@@ -241,11 +237,10 @@ async def get_product_inventory_history(
             "movements": movements,
             "total_movements": len(movements)
         }
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving product inventory history: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving product inventory history")
 
 
 # Stock Alerts Endpoints
@@ -292,11 +287,10 @@ async def get_stock_alerts(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Invalid parameter: {str(e)}"
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving stock alerts: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving stock alerts")
 
 
 @router.post("/alerts/check")
@@ -318,11 +312,10 @@ async def check_stock_alerts(
             "new_alerts_count": len(new_alerts),
             "new_alerts": new_alerts
         }
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error checking stock alerts: {str(e)}"
-        )
+        raise server_error(e, "Error checking stock alerts")
 
 
 @router.post("/alerts/{alert_id}/acknowledge")
@@ -346,11 +339,10 @@ async def acknowledge_alert(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error acknowledging alert: {str(e)}"
-        )
+        raise server_error(e, "Error acknowledging alert")
 
 
 @router.post("/alerts/{alert_id}/resolve")
@@ -374,11 +366,10 @@ async def resolve_alert(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error resolving alert: {str(e)}"
-        )
+        raise server_error(e, "Error resolving alert")
 
 
 @router.get("/alerts/history")
@@ -412,11 +403,10 @@ async def get_alert_history(
             "page": skip // limit + 1,
             "page_size": limit
         }
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving alert history: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving alert history")
 
 
 # Stock Analytics Endpoints
@@ -440,11 +430,10 @@ async def get_stock_analytics_overview(
             "overview": overview,
             "value_by_category": value_by_category
         }
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving stock analytics: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving stock analytics")
 
 
 @router.get("/analytics/trends")
@@ -463,11 +452,10 @@ async def get_stock_movement_trends(
     try:
         trends = analytics_service.get_stock_movements_trend(days=days)
         return trends
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving stock trends: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving stock trends")
 
 
 @router.get("/analytics/turnover")
@@ -495,11 +483,10 @@ async def get_stock_turnover(
             "slow_moving_products": slow_moving,
             "analysis_period_days": days
         }
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving turnover analysis: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving turnover analysis")
 
 
 @router.get("/analytics/aging")
@@ -521,11 +508,10 @@ async def get_stock_aging(
             "aging_data": aging_data[:limit],
             "total_products": len(aging_data)
         }
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving aging report: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving aging report")
 
 
 @router.get("/analytics/forecast/{product_id}")
@@ -550,8 +536,7 @@ async def get_stock_forecast(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error generating forecast: {str(e)}"
-        )
+        raise server_error(e, "Error generating forecast")

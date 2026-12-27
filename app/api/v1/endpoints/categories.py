@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
+from app.core.errors import server_error
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from uuid import UUID
@@ -40,11 +41,10 @@ async def get_categories(
             categories=categories,
             total=total
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving categories: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving categories")
 
 @router.get("/tree", response_model=List[CategoryResponse])
 async def get_category_tree(
@@ -58,11 +58,10 @@ async def get_category_tree(
     try:
         category_tree = category_service.get_category_tree()
         return category_tree
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving category tree: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving category tree")
 
 @router.get("/{category_id}", response_model=CategoryResponse)
 async def get_category(
@@ -96,11 +95,10 @@ async def get_subcategories(
     try:
         subcategories = category_service.get_subcategories(category_id)
         return subcategories
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving subcategories: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving subcategories")
 
 @router.post("/", response_model=CategoryResponse)
 async def create_category(
@@ -121,11 +119,10 @@ async def create_category(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error creating category: {str(e)}"
-        )
+        raise server_error(e, "Error creating category")
 
 @router.put("/{category_id}", response_model=CategoryResponse)
 async def update_category(
@@ -152,11 +149,10 @@ async def update_category(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error updating category: {str(e)}"
-        )
+        raise server_error(e, "Error updating category")
 
 @router.delete("/{category_id}")
 async def delete_category(
@@ -205,11 +201,10 @@ async def get_categories_with_product_count(
     try:
         categories_with_counts = category_service.get_categories_with_product_count()
         return {"categories": categories_with_counts}
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving category analytics: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving category analytics")
 
 @router.get("/featured/list")
 async def get_featured_categories(
@@ -226,8 +221,7 @@ async def get_featured_categories(
             "featured_categories": featured_categories,
             "total": len(featured_categories)
         }
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving featured categories: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving featured categories")

@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
+from app.core.errors import server_error
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from uuid import UUID
@@ -41,11 +42,10 @@ async def create_order_from_cart(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error creating order: {str(e)}"
-        )
+        raise server_error(e, "Error creating order")
 
 @router.post("/", response_model=OrderResponse)
 async def create_order_direct(
@@ -66,11 +66,10 @@ async def create_order_direct(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error creating order: {str(e)}"
-        )
+        raise server_error(e, "Error creating order")
 
 @router.get("/", response_model=OrderListResponse)
 async def get_orders(
@@ -113,10 +112,7 @@ async def get_orders(
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving orders: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving orders")
 
 @router.get("/{order_id}", response_model=OrderResponse)
 async def get_order(
@@ -186,11 +182,10 @@ async def update_order_pricing(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error updating order pricing: {str(e)}"
-        )
+        raise server_error(e, "Error updating order pricing")
 
 @router.post("/{order_id}/confirm", response_model=OrderResponse)
 async def confirm_order(
@@ -212,11 +207,10 @@ async def confirm_order(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error confirming order: {str(e)}"
-        )
+        raise server_error(e, "Error confirming order")
 
 @router.put("/{order_id}/items", response_model=OrderResponse)
 async def update_order_items(
@@ -241,11 +235,10 @@ async def update_order_items(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error updating order items: {str(e)}"
-        )
+        raise server_error(e, "Error updating order items")
 
 @router.put("/{order_id}/items/{item_id}", response_model=OrderResponse)
 async def update_order_item(
@@ -274,11 +267,10 @@ async def update_order_item(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error updating order item: {str(e)}"
-        )
+        raise server_error(e, "Error updating order item")
 
 @router.post("/{order_id}/items", response_model=OrderResponse)
 async def add_order_item(
@@ -304,11 +296,10 @@ async def add_order_item(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error adding order item: {str(e)}"
-        )
+        raise server_error(e, "Error adding order item")
 
 @router.delete("/{order_id}/items/{item_id}", response_model=OrderResponse)
 async def remove_order_item(
@@ -334,11 +325,10 @@ async def remove_order_item(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error removing order item: {str(e)}"
-        )
+        raise server_error(e, "Error removing order item")
 
 @router.post("/{order_id}/accept", response_model=OrderResponse)
 async def accept_order(
@@ -365,11 +355,10 @@ async def accept_order(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error accepting order: {str(e)}"
-        )
+        raise server_error(e, "Error accepting order")
 
 @router.post("/{order_id}/reject", response_model=OrderResponse)
 async def reject_order(
@@ -397,11 +386,10 @@ async def reject_order(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error rejecting order: {str(e)}"
-        )
+        raise server_error(e, "Error rejecting order")
 
 @router.post("/{order_id}/cancel")
 async def cancel_order(
@@ -426,11 +414,10 @@ async def cancel_order(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error cancelling order: {str(e)}"
-        )
+        raise server_error(e, "Error cancelling order")
 
 @router.get("/{order_id}/history", response_model=List[OrderHistoryResponse])
 async def get_order_history(
@@ -489,8 +476,7 @@ async def check_expired_reservations(
             "message": f"Checked and released {len(released_orders)} expired orders",
             "released_order_ids": [str(order_id) for order_id in released_orders]
         }
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error checking expired reservations: {str(e)}"
-        )
+        raise server_error(e, "Error checking expired reservations")

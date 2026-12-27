@@ -1,4 +1,5 @@
 # app/api/v1/endpoints/documents.py
+from app.core.errors import server_error
 
 from fastapi import APIRouter, Depends, HTTPException, status, Query, Body, Request
 from sqlalchemy.orm import Session, joinedload
@@ -48,11 +49,10 @@ async def create_devis_from_order(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error creating devis: {str(e)}"
-        )
+        raise server_error(e, "Error creating devis")
 
 @router.get("/devis", response_model=DocumentListResponse)
 async def get_all_devis(
@@ -103,11 +103,10 @@ async def get_all_devis(
             page=skip // limit + 1,
             page_size=limit
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving devis: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving devis")
 
 @router.get("/devis/{devis_id}", response_model=DocumentResponse)
 async def get_devis(
@@ -153,11 +152,10 @@ async def update_devis(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error updating devis: {str(e)}"
-        )
+        raise server_error(e, "Error updating devis")
 
 @router.post("/devis/{devis_id}/accept", response_model=DocumentResponse)
 async def accept_devis(
@@ -178,11 +176,10 @@ async def accept_devis(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error accepting devis: {str(e)}"
-        )
+        raise server_error(e, "Error accepting devis")
 
 @router.post("/devis/{devis_id}/convert-to-facture", response_model=DocumentResponse)
 async def convert_devis_to_facture(
@@ -207,11 +204,10 @@ async def convert_devis_to_facture(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error converting devis to facture: {str(e)}"
-        )
+        raise server_error(e, "Error converting devis to facture")
 
 @router.get("/devis/{devis_id}/versions", response_model=List[DocumentResponse])
 async def get_devis_versions(
@@ -265,11 +261,10 @@ async def create_facture(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error creating facture: {str(e)}"
-        )
+        raise server_error(e, "Error creating facture")
 
 @router.get("/factures", response_model=DocumentListResponse)
 async def get_all_factures(
@@ -308,11 +303,10 @@ async def get_all_factures(
             page=skip // limit + 1,
             page_size=limit
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving factures: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving factures")
 
 @router.get("/factures/{facture_id}", response_model=DocumentResponse)
 async def get_facture(
@@ -358,11 +352,10 @@ async def update_facture(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error updating facture: {str(e)}"
-        )
+        raise server_error(e, "Error updating facture")
 
 @router.post("/factures/{facture_id}/payments", response_model=PaymentResponse)
 async def add_payment_to_facture(
@@ -394,11 +387,10 @@ async def add_payment_to_facture(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error adding payment: {str(e)}"
-        )
+        raise server_error(e, "Error adding payment")
 
 # ==================== AVOIR ENDPOINTS ====================
 
@@ -426,11 +418,10 @@ async def create_avoir_from_facture(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error creating avoir: {str(e)}"
-        )
+        raise server_error(e, "Error creating avoir")
 
 @router.get("/avoirs", response_model=DocumentListResponse)
 async def get_all_avoirs(
@@ -468,11 +459,10 @@ async def get_all_avoirs(
             page=skip // limit + 1,
             page_size=limit
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving avoirs: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving avoirs")
 
 @router.get("/avoirs/{avoir_id}", response_model=DocumentResponse)
 async def get_avoir(
@@ -531,11 +521,10 @@ async def get_devis_by_order(
             has_next=has_next,
             has_previous=has_previous
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving order devis: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving order devis")
 
 # Alternative endpoint for factures by order
 @router.get("/factures/by-order/{order_id}", response_model=List[DocumentResponse])
@@ -565,11 +554,10 @@ async def get_factures_by_order(
         ).all()
         
         return factures
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving factures: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving factures")
 
 @router.get("/orders/{order_id}/devis", response_model=PaginatedDevisResponse)
 async def get_order_devis(
@@ -607,11 +595,10 @@ async def get_order_devis(
             has_next=has_next,
             has_previous=has_previous
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving order devis: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving order devis")
 
 @router.get("/factures/{facture_id}/source-devis", response_model=DocumentResponse)
 async def get_facture_source_devis(
@@ -638,10 +625,7 @@ async def get_facture_source_devis(
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving source devis: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving source devis")
 
 @router.get("/orders/{order_id}/devis/timeline")
 async def get_order_devis_timeline(
@@ -668,11 +652,10 @@ async def get_order_devis_timeline(
             "total_events": len(timeline),
             "events": timeline
         }
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving devis timeline: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving devis timeline")
 
 # ==================== GENERAL DOCUMENT ENDPOINTS ====================
 
@@ -744,11 +727,10 @@ async def check_overdue_invoices(
     try:
         count = document_service.check_overdue_invoices()
         return {"message": "Overdue check completed", "updated_count": count}
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error checking overdue invoices: {str(e)}"
-        )
+        raise server_error(e, "Error checking overdue invoices")
 
 @router.get("/{document_id}/pdf")
 @router.get("/devis/{document_id}/pdf")
@@ -782,8 +764,7 @@ async def get_document_pdf(
             media_type="application/pdf",
             headers={"Content-Disposition": f"attachment; filename={filename}"}
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error generating PDF: {str(e)}"
-        )
+        raise server_error(e, "Error generating PDF")

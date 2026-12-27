@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
+from app.core.errors import server_error
 from sqlalchemy.orm import Session
 from typing import List, Optional, Dict, Any
 from uuid import UUID
@@ -43,11 +44,10 @@ async def get_suppliers(
             suppliers=suppliers,
             total=total
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving suppliers: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving suppliers")
 
 @router.get("/{supplier_id}", response_model=SupplierResponse)
 async def get_supplier(
@@ -88,11 +88,10 @@ async def create_supplier(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error creating supplier: {str(e)}"
-        )
+        raise server_error(e, "Error creating supplier")
 
 @router.put("/{supplier_id}", response_model=SupplierResponse)
 async def update_supplier(
@@ -119,11 +118,10 @@ async def update_supplier(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error updating supplier: {str(e)}"
-        )
+        raise server_error(e, "Error updating supplier")
 
 @router.delete("/{supplier_id}")
 async def delete_supplier(
@@ -172,11 +170,10 @@ async def get_suppliers_with_stats(
     try:
         suppliers_with_stats = supplier_service.get_suppliers_with_stats()
         return {"suppliers": suppliers_with_stats}
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving supplier analytics: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving supplier analytics")
 
 @router.get("/{supplier_id}/performance")
 async def get_supplier_performance(
@@ -197,11 +194,10 @@ async def get_supplier_performance(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving supplier performance: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving supplier performance")
 
 @router.get("/preferred/list")
 async def get_preferred_suppliers(
@@ -219,8 +215,7 @@ async def get_preferred_suppliers(
             "preferred_suppliers": preferred_suppliers,
             "total": len(preferred_suppliers)
         }
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving preferred suppliers: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving preferred suppliers")

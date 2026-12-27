@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
+from app.core.errors import server_error
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from uuid import UUID
@@ -58,11 +59,10 @@ async def get_notifications(
             "page": skip // limit + 1,
             "page_size": limit
         }
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving notifications: {str(e)}"
-        )
+        raise server_error(e, "Error retrieving notifications")
 
 
 @router.get("/notifications/unread-count")
@@ -78,11 +78,10 @@ async def get_unread_count(
     try:
         count = notification_service.get_unread_count(current_user)
         return {"unread_count": count}
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error getting unread count: {str(e)}"
-        )
+        raise server_error(e, "Error getting unread count")
 
 
 @router.post("/notifications/{notification_id}/mark-read")
@@ -104,11 +103,10 @@ async def mark_notification_read(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(e)
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error marking notification as read: {str(e)}"
-        )
+        raise server_error(e, "Error marking notification as read")
 
 
 @router.post("/notifications/mark-all-read")
@@ -124,11 +122,10 @@ async def mark_all_notifications_read(
     try:
         count = notification_service.mark_all_as_read(current_user)
         return {"message": f"{count} notifications marked as read", "count": count}
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error marking all notifications as read: {str(e)}"
-        )
+        raise server_error(e, "Error marking all notifications as read")
 
 
 @router.delete("/notifications/{notification_id}")
@@ -155,7 +152,4 @@ async def delete_notification(
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error deleting notification: {str(e)}"
-        )
+        raise server_error(e, "Error deleting notification")

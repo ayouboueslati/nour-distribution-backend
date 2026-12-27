@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
+from app.core.errors import server_error
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from uuid import UUID
@@ -365,11 +366,10 @@ async def download_document_pdf(
             document.pdf_path = pdf_path
             db.commit()
             
+        except HTTPException:
+            raise
         except Exception as e:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Erreur lors de la génération du PDF: {str(e)}"
-            )
+            raise server_error(e, "Erreur lors de la génération du PDF")
     
     # Return PDF file
     from fastapi.responses import FileResponse
