@@ -14,7 +14,7 @@ logger = logging.getLogger("nour_distribution")
 
 # Define upload directory (legacy local fallback / migration source)
 UPLOAD_DIR = Path("static/products")
-ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".jfif", ".png", ".webp", ".gif", ".avif", ".heic", ".heif", ".bmp"}
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5MB
 
 
@@ -44,10 +44,11 @@ def validate_image_file(file: UploadFile) -> None:
     """Validate uploaded image file"""
     filename = file.filename or ""
     file_ext = Path(filename).suffix.lower()
-    if file_ext not in ALLOWED_EXTENSIONS:
+    content_type = (file.content_type or "").lower()
+    if file_ext not in ALLOWED_EXTENSIONS and not content_type.startswith("image/"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Type de fichier invalide. Types autorisés : {', '.join(ALLOWED_EXTENSIONS)}",
+            detail=f"Type de fichier invalide. Types autorisés : {', '.join(sorted(ALLOWED_EXTENSIONS))}",
         )
 
 
