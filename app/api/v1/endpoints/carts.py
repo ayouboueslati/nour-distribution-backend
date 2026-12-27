@@ -58,7 +58,7 @@ async def get_guest_cart(
                         "id": str(item.product.id),
                         "name": item.product.name,
                         "sku": item.product.sku,
-                        "available_quantity": item.product.available_quantity,
+                        "in_stock": item.product.in_stock,
                         "main_image": item.product.main_image,
                         "is_active": item.product.is_active
                     } if item.product else None
@@ -216,7 +216,7 @@ async def get_guest_cart_summary(
                     "product_id": str(item.product_id),
                     "product_name": item.product.name,
                     "requested_quantity": item.quantity,
-                    "available_quantity": item.product.available_quantity
+                    "in_stock": item.product.in_stock
                 })
         
         return {

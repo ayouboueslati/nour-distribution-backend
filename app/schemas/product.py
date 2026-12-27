@@ -138,8 +138,8 @@ class ProductPublicResponse(BaseModel):
     bundle_pieces: int
     package_dimensions: Optional[str]
     
-    # Inventory (only availability info)
-    available_quantity: int
+    # Inventory (only availability boolean for public)
+    in_stock: bool
     needs_restock: bool
     
     # Status & Media
@@ -170,6 +170,7 @@ class ProductAdminResponse(ProductPublicResponse):
     # Full inventory info
     stock_quantity: int
     reserved_quantity: int
+    available_quantity: int
     min_stock_level: int
     max_stock_level: Optional[int]
     

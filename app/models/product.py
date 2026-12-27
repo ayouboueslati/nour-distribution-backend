@@ -76,6 +76,11 @@ class Product(BaseModel):
     def available_quantity(self):
         """Available stock after reserving for pending orders"""
         return self.stock_quantity - self.reserved_quantity
+
+    @hybrid_property
+    def in_stock(self) -> bool:
+        """Whether the product has available stock"""
+        return self.available_quantity > 0
     
     @hybrid_property
     def needs_restock(self):
