@@ -24,6 +24,7 @@ from app.models.document import Document
 from app.models.order import Order, OrderItem
 from app.models.cart import Cart
 from app.models.charge import Charge
+from app.models.contact_settings import ContactSettings
 
 # All models are attached to Base
 target_metadata = Base.metadata
